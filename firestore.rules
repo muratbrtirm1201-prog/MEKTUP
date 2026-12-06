@@ -1,0 +1,538 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidMood(mood) {
+      return mood is string && mood in ['sincere', 'curious', 'joy', 'night', 'journey'];
+    }
+
+    function isValidHandle(h) {
+      return h is string && h.size() >= 4 && h.size() <= 25 && h.matches('^@[a-z0-9_]{3,24}$');
+    }
+
+    function isValidDateKey(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidBlockedList(listVal) {
+      return listVal is list
+        && listVal.size() <= 50
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 25));
+    }
+
+    // Entity Validators
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'handle',
+          'motto',
+          'preferredMood',
+          'quota',
+          'lastQuotaDate',
+          'blockedHandles',
+          'starterSeeded',
+          'legalConsentVersion',
+          'legalConsentAccepted',
+          'ageConfirmed',
+          'legalConsentAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'handle',
+          'motto',
+          'preferredMood',
+          'quota',
+          'lastQuotaDate',
+          'blockedHandles',
+          'starterSeeded',
+          'legalConsentVersion',
+          'legalConsentAccepted',
+          'ageConfirmed',
+          'legalConsentAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && isValidHandle(data.handle)
+        && data.motto is string
+        && data.motto.size() <= 120
+        && isValidMood(data.preferredMood)
+        && data.quota is int
+        && data.quota >= 0
+        && data.quota <= 10
+        && isValidDateKey(data.lastQuotaDate)
+        && isValidBlockedList(data.blockedHandles)
+        && data.starterSeeded is bool
+        && data.legalConsentVersion is string
+        && data.legalConsentVersion.size() >= 1
+        && data.legalConsentVersion.size() <= 16
+        && data.legalConsentAccepted == true
+        && data.ageConfirmed == true
+        && data.legalConsentAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHandleClaim(data) {
+      return data.keys().hasAll(['uid', 'handle', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'handle', 'createdAt'])
+        && data.uid is string
+        && data.uid == request.auth.uid
+        && isValidHandle(data.handle)
+        && data.createdAt == request.time;
+    }
+
+    function isValidSkyLetter(data) {
+      return data.keys().hasAll([
+          'authorUid',
+          'authorHandle',
+          'moodId',
+          'text',
+          'status',
+          'isStarter',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorUid',
+          'authorHandle',
+          'targetUid',
+          'targetHandle',
+          'moodId',
+          'text',
+          'status',
+          'openedByUid',
+          'isStarter',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.authorUid is string
+        && data.authorUid.size() >= 1
+        && data.authorUid.size() <= 128
+        && isValidHandle(data.authorHandle)
+        && (!('targetUid' in data) || data.targetUid == null)
+        && (!('targetHandle' in data) || data.targetHandle == null)
+        && isValidMood(data.moodId)
+        && data.text is string
+        && data.text.size() >= 6
+        && data.text.size() <= 280
+        && data.status is string
+        && data.status in ['floating', 'opened']
+        && (!('openedByUid' in data) || data.openedByUid == null || (data.openedByUid is string && data.openedByUid.size() <= 128))
+        && data.isStarter is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInboxLetter(data, userId) {
+      return data.keys().hasAll([
+          'authorUid',
+          'authorHandle',
+          'targetUid',
+          'targetHandle',
+          'moodId',
+          'text',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'authorUid',
+          'authorHandle',
+          'targetUid',
+          'targetHandle',
+          'moodId',
+          'text',
+          'createdAt'
+        ])
+        && data.authorUid is string
+        && data.authorUid == request.auth.uid
+        && isValidHandle(data.authorHandle)
+        && data.targetUid is string
+        && data.targetUid == userId
+        && isValidHandle(data.targetHandle)
+        && isValidMood(data.moodId)
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 280
+        && data.createdAt == request.time;
+    }
+
+    function isValidThread(data) {
+      return data.keys().hasAll([
+          'participantUids',
+          'uidA',
+          'uidB',
+          'handleA',
+          'handleB',
+          'daysCompleted',
+          'lastTurnUid',
+          'lastDayDate',
+          'lastMessagePreview',
+          'lastMessageFrom',
+          'createdAt',
+          'lastActivityAt'
+        ])
+        && data.keys().hasOnly([
+          'participantUids',
+          'uidA',
+          'uidB',
+          'handleA',
+          'handleB',
+          'daysCompleted',
+          'lastTurnUid',
+          'lastDayDate',
+          'lastMessagePreview',
+          'lastMessageFrom',
+          'createdAt',
+          'lastActivityAt'
+        ])
+        && data.participantUids is list
+        && data.participantUids.size() == 2
+        && data.participantUids[0] is string
+        && data.participantUids[1] is string
+        && data.uidA is string
+        && data.uidA.size() >= 1
+        && data.uidA.size() <= 128
+        && data.uidB is string
+        && data.uidB.size() >= 1
+        && data.uidB.size() <= 128
+        && data.uidA in data.participantUids
+        && data.uidB in data.participantUids
+        && isValidHandle(data.handleA)
+        && isValidHandle(data.handleB)
+        && data.daysCompleted is int
+        && data.daysCompleted >= 1
+        && data.daysCompleted <= 7
+        && data.lastTurnUid is string
+        && data.lastTurnUid.size() >= 1
+        && data.lastTurnUid.size() <= 128
+        && isValidDateKey(data.lastDayDate)
+        && data.lastMessagePreview is string
+        && data.lastMessagePreview.size() >= 1
+        && data.lastMessagePreview.size() <= 140
+        && isValidHandle(data.lastMessageFrom)
+        && data.createdAt is timestamp
+        && data.lastActivityAt is timestamp;
+    }
+
+    function isValidThreadMessage(data) {
+      return data.keys().hasAll([
+          'authorUid',
+          'fromHandle',
+          'text',
+          'dayNumber',
+          'kind',
+          'moodId',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'authorUid',
+          'fromHandle',
+          'text',
+          'dayNumber',
+          'kind',
+          'moodId',
+          'createdAt'
+        ])
+        && data.authorUid is string
+        && data.authorUid.size() >= 1
+        && data.authorUid.size() <= 128
+        && isValidHandle(data.fromHandle)
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 280
+        && data.dayNumber is int
+        && data.dayNumber >= 1
+        && data.dayNumber <= 7
+        && data.kind is string
+        && data.kind in ['letter', 'chat']
+        && isValidMood(data.moodId)
+        && data.createdAt == request.time;
+    }
+
+    function isValidArchivedLetter(data, userId) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'direction',
+          'moodId',
+          'handle',
+          'text',
+          'savedFavorite',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'direction',
+          'moodId',
+          'handle',
+          'targetHandle',
+          'text',
+          'savedFavorite',
+          'createdAt'
+        ])
+        && data.ownerUid is string
+        && data.ownerUid == userId
+        && data.direction is string
+        && data.direction in ['sent', 'received']
+        && isValidMood(data.moodId)
+        && isValidHandle(data.handle)
+        && (!('targetHandle' in data) || data.targetHandle == null || isValidHandle(data.targetHandle))
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 280
+        && data.savedFavorite is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll([
+          'reporterUid',
+          'targetHandle',
+          'targetLetterId',
+          'reason',
+          'details',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'reporterUid',
+          'targetHandle',
+          'targetLetterId',
+          'reason',
+          'details',
+          'createdAt'
+        ])
+        && data.reporterUid == request.auth.uid
+        && isValidHandle(data.targetHandle)
+        && data.targetLetterId is string
+        && data.targetLetterId.size() >= 1
+        && data.targetLetterId.size() <= 128
+        && data.reason is string
+        && data.reason in ['spam', 'harassment', 'inappropriate', 'personal_info']
+        && data.details is string
+        && data.details.size() <= 240
+        && data.createdAt == request.time;
+    }
+
+    // 1. Private User Profile, Archive & Personal Inbox
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().legalConsentAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().legalConsentAccepted == existing().legalConsentAccepted
+        && incoming().ageConfirmed == existing().ageConfirmed
+        && (incoming().legalConsentAt == existing().legalConsentAt || incoming().legalConsentAt == request.time)
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'handle',
+          'motto',
+          'preferredMood',
+          'quota',
+          'lastQuotaDate',
+          'blockedHandles',
+          'starterSeeded',
+          'legalConsentVersion',
+          'legalConsentAt',
+          'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /archive/{archiveId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(archiveId);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(archiveId)
+          && isValidArchivedLetter(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(archiveId)
+          && isValidArchivedLetter(incoming(), userId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['savedFavorite']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(archiveId);
+      }
+
+      match /inbox/{letterId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(letterId);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow create: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(letterId)
+          && isValidInboxLetter(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(letterId);
+      }
+    }
+
+    // 2. Handle Registry
+    match /handles/{handleKey} {
+      allow get: if isSignedIn() && isValidId(handleKey);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(handleKey)
+        && isValidHandleClaim(incoming());
+      allow update: if false;
+      allow delete: if isSignedIn()
+        && isValidId(handleKey)
+        && existing().uid == request.auth.uid;
+    }
+
+    // 3. Shared Public Sky Letters
+    match /skyLetters/{letterId} {
+      allow get: if isSignedIn()
+        && isValidId(letterId)
+        && (
+          resource.data.status == 'floating'
+          || resource.data.authorUid == request.auth.uid
+          || resource.data.openedByUid == request.auth.uid
+        );
+      allow list: if isSignedIn() && resource.data.status == 'floating';
+      allow create: if isSignedIn()
+        && isValidId(letterId)
+        && isValidSkyLetter(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().status == 'floating'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(letterId)
+        && isValidSkyLetter(incoming())
+        && existing().status == 'floating'
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().status == 'opened'
+        && incoming().openedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'openedByUid', 'updatedAt']);
+      allow delete: if isSignedIn()
+        && isValidId(letterId)
+        && (existing().authorUid == request.auth.uid || existing().openedByUid == request.auth.uid);
+    }
+
+    // 4. 7-Day Correspondence Threads & Master-Gated Messages
+    match /threads/{threadId} {
+      allow get: if isSignedIn()
+        && isValidId(threadId)
+        && request.auth.uid in existing().participantUids;
+      allow list: if isSignedIn()
+        && request.auth.uid in existing().participantUids;
+      allow create: if isSignedIn()
+        && isValidId(threadId)
+        && isValidThread(incoming())
+        && request.auth.uid in incoming().participantUids
+        && incoming().daysCompleted == 1
+        && incoming().createdAt == request.time
+        && incoming().lastActivityAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(threadId)
+        && isValidThread(incoming())
+        && request.auth.uid in existing().participantUids
+        && incoming().participantUids == existing().participantUids
+        && incoming().uidA == existing().uidA
+        && incoming().uidB == existing().uidB
+        && incoming().createdAt == existing().createdAt
+        && incoming().daysCompleted >= existing().daysCompleted
+        && incoming().daysCompleted <= 7
+        && incoming().lastActivityAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'daysCompleted',
+          'lastTurnUid',
+          'lastDayDate',
+          'lastMessagePreview',
+          'lastMessageFrom',
+          'lastActivityAt'
+        ]);
+      allow delete: if isSignedIn()
+        && isValidId(threadId)
+        && request.auth.uid in existing().participantUids;
+
+      match /messages/{messageId} {
+        function parentThread() {
+          return get(/databases/$(database)/documents/threads/$(threadId)).data;
+        }
+
+        allow get: if isSignedIn()
+          && isValidId(threadId)
+          && isValidId(messageId)
+          && request.auth.uid in parentThread().participantUids;
+        allow list: if isSignedIn()
+          && isValidId(threadId)
+          && request.auth.uid in parentThread().participantUids;
+        allow create: if isSignedIn()
+          && isValidId(threadId)
+          && isValidId(messageId)
+          && isValidThreadMessage(incoming())
+          && request.auth.uid in parentThread().participantUids
+          && (
+            incoming().authorUid == request.auth.uid
+            || (
+              messageId == 'seed_letter'
+              && incoming().kind == 'letter'
+              && incoming().dayNumber == 1
+              && incoming().authorUid in parentThread().participantUids
+            )
+            || (
+              incoming().authorUid.matches('^starter_.*')
+              && incoming().authorUid in parentThread().participantUids
+            )
+          )
+          && (
+            incoming().kind == 'letter'
+            || (incoming().kind == 'chat' && parentThread().daysCompleted >= 7)
+          );
+        allow update: if false;
+        allow delete: if isSignedIn()
+          && isValidId(threadId)
+          && isValidId(messageId)
+          && request.auth.uid in parentThread().participantUids;
+      }
+    }
+
+    // 5. Moderation Reports (Write-only)
+    match /reports/{reportId} {
+      allow read, update, delete: if false;
+      allow create: if isSignedIn()
+        && isValidId(reportId)
+        && isValidReport(incoming());
+    }
+  }
+}

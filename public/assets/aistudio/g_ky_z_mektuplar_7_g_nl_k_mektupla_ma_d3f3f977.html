@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gökyüzü Mektupları — 7 Günlük Mektuplaşma</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* Temel tipografi ve tam ekran sahne ayarları */
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #090d1e 0%, #17153b 48%, #2e236c 100%);
+      color: #f8fafc;
+    }
+
+    /* Atmosferik ışık katmanı */
+    .sky-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(129, 140, 248, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 82% 72%, rgba(192, 132, 252, 0.16) 0%, transparent 50%),
+        radial-gradient(circle at 52% 12%, rgba(56, 189, 248, 0.1) 0%, transparent 40%);
+    }
+
+    /* Yıldız animasyonu */
+    @keyframes starTwinkle {
+      0%, 100% {
+        opacity: 0.2;
+        transform: scale(0.85);
+      }
+      50% {
+        opacity: 0.85;
+        transform: scale(1.25);
+      }
+    }
+
+    .star-dot {
+      position: absolute;
+      border-radius: 9999px;
+      background: #ffffff;
+      pointer-events: none;
+      animation: starTwinkle var(--twinkle-dur, 4s) ease-in-out infinite;
+      animation-delay: var(--twinkle-delay, 0s);
+    }
+
+    /* Havada süzülen zarf kartı */
+    .floating-envelope {
+      position: absolute;
+      width: 152px;
+      height: 98px;
+      cursor: pointer;
+      will-change: transform;
+      transition: filter 0.22s ease, opacity 0.25s ease;
+    }
+
+    .floating-envelope:hover:not(.is-locked) {
+      z-index: 25;
+      filter: drop-shadow(0 16px 28px rgba(129, 140, 248, 0.48));
+    }
+
+    .floating-envelope.is-locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .env-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 14px;
+      background: var(--env-bg, #fef3c7);
+      border: 1.5px solid var(--env-accent, #d97706);
+      box-shadow:
+        0 12px 26px rgba(2, 6, 23, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .env-flap-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 46px;
+      pointer-events: none;
+    }
+
+    .env-seal {
+      position: relative;
+      z-index: 2;
+      align-self: center;
+      margin-top: 8px;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: var(--env-accent, #d97706);
+      color: #ffffff;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.25);
+    }
+
+    .env-mood-badge {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      padding: 4px 7px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--env-accent, #b45309);
+      border: 1px solid var(--env-accent, #d97706);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Mektup kağıdı dokusu ve el yazısı fontu */
+    .letter-sheet {
+      background-color: #fffbeb;
+      background-image: repeating-linear-gradient(
+        transparent,
+        transparent 27px,
+        rgba(245, 158, 11, 0.16) 28px
+      );
+      color: #1e293b;
+    }
+
+    .handwriting {
+      font-family: 'Caveat', cursive;
+    }
+
+    /* Kaydırma çubuğu inceliği */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Gece gökyüzü ve yıldız katmanları -->
+  <div class="sky-glow"></div>
+  <div id="stars-layer" class="fixed inset-0 pointer-events-none z-0"></div>
+
+  <!-- Üst Bilgi ve Kontrol Çubuğu -->
+  <header class="fixed top-0 inset-x-0 z-30 px-4 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-b from-slate-950/85 via-slate-950/45 to-transparent">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/15 backdrop-blur-md flex items-center justify-center text-lg shadow-lg">
+        ✉️
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">
+          Gökyüzü Mektupları
+        </h1>
+        <p class="text-[11px] sm:text-xs text-slate-300/80">
+          Rastgele mektuplar • 7 günde açılan doğrudan iletişim
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+      <button
+        type="button"
+        id="open-threads-btn"
+        onclick="openThreadsModal()"
+        class="px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 backdrop-blur-md text-xs sm:text-[13px] font-semibold text-white transition flex items-center gap-2 cursor-pointer"
+      >
+        <span>💬</span>
+        <span>Mektuplaşmalarım</span>
+        <span id="correspondent-badge" class="px-2 py-0.5 rounded-full bg-indigo-500/40 text-indigo-100 text-[11px] font-bold">
+          0
+        </span>
+      </button>
+
+      <div
+        id="quota-pill"
+        class="px-3.5 py-2 rounded-full bg-emerald-500/15 border border-emerald-400/35 backdrop-blur-md text-xs sm:text-[13px] font-semibold text-emerald-200 flex items-center gap-2 transition"
+      >
+        <span id="quota-dot" class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+        <span id="quota-label">Açma Hakkı: 1</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Süzülen Zarfların Sahnesi -->
+  <main id="sky-stage" class="fixed inset-0 z-10 overflow-hidden"></main>
+
+  <!-- Bildirim Kutusu (Toast) -->
+  <div
+    id="toast-banner"
+    class="fixed top-20 left-1/2 -translate-x-1/2 -translate-y-4 z-50 px-4 py-2.5 rounded-full bg-slate-900/95 text-slate-100 border border-white/15 text-xs sm:text-[13px] font-medium shadow-2xl opacity-0 pointer-events-none transition-all duration-300 max-w-[92vw] text-center"
+  ></div>
+
+  <!-- Alt Bilgilendirme ve Mektup Yaz Butonu -->
+  <footer class="fixed bottom-4 inset-x-4 sm:bottom-6 sm:inset-x-6 z-30 flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-3 pointer-events-none">
+    <div class="pointer-events-auto max-w-md rounded-2xl bg-slate-950/75 border border-white/15 backdrop-blur-md px-4 py-3 text-xs text-slate-200 leading-relaxed shadow-xl">
+      Zarflardaki ruh hallerine göre seçim yap. Bir mektuba yanıt verdiğinde gönderenin <span class="text-indigo-300 font-semibold">@rumuzu</span> kaydedilir ve <span class="text-emerald-300 font-semibold">7 günlük mektuplaşma</span> sonunda doğrudan iletişim açılır.
+    </div>
+
+    <button
+      type="button"
+      onclick="openComposeModal()"
+      class="pointer-events-auto self-end px-5 py-3.5 rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-purple-500 hover:from-indigo-400 hover:to-purple-400 text-white text-sm font-semibold shadow-xl shadow-indigo-950/60 transition transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2 cursor-pointer"
+    >
+      <span>✍️</span>
+      <span>Mektup Bırak</span>
+    </button>
+  </footer>
+
+  <!-- 1. Mektup Okuma ve Karşılık Verme Modalı -->
+  <div
+    id="read-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+    onclick="handleBackdropClick(event, 'read-modal')"
+  >
+    <div class="letter-sheet custom-scroll w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl p-5 sm:p-6 shadow-2xl border border-amber-300/60">
+      <div class="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-amber-900/15">
+        <span id="read-mood-badge" class="px-3 py-1 rounded-full text-xs font-bold border">
+          Ruh Hali
+        </span>
+        <button
+          type="button"
+          onclick="closeModal('read-modal')"
+          class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-amber-900/10 transition cursor-pointer"
+          aria-label="Kapat"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p id="read-letter-text" class="handwriting text-2xl sm:text-[27px] leading-snug text-slate-800 mb-3 select-text"></p>
+      <p id="read-letter-meta" class="text-xs font-semibold text-slate-500 text-right mb-4"></p>
+
+      <div class="rounded-xl bg-white/85 border border-amber-200 p-3.5 space-y-2.5">
+        <label for="reply-input" class="block text-xs font-semibold text-slate-700">
+          Karşılık ver — gönderenin rumuzu otomatik kaydedilir ve yanıtın doğrudan ona gider:
+        </label>
+        <input
+          type="text"
+          id="reply-input"
+          maxlength="180"
+          placeholder="Kısa bir karşılık notu yaz..."
+          onkeydown="if(event.key==='Enter') submitReply()"
+          class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+        <div class="flex flex-wrap justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onclick="closeModal('read-modal')"
+            class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition cursor-pointer"
+          >
+            Sessizce Kapat
+          </button>
+          <button
+            type="button"
+            onclick="submitReply()"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer"
+          >
+            Karşılık Ver & Rumuzu Bağla
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Yeni Mektup Yazma Modalı -->
+  <div
+    id="compose-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+    onclick="handleBackdropClick(event, 'compose-modal')"
+  >
+    <div class="letter-sheet custom-scroll w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl p-5 sm:p-6 shadow-2xl border border-amber-300/60">
+      <div class="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-amber-900/15">
+        <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-300">
+          Gökyüzüne Mektup Bırak
+        </span>
+        <button
+          type="button"
+          onclick="closeModal('compose-modal')"
+          class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-amber-900/10 transition cursor-pointer"
+          aria-label="Kapat"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-3.5">
+        <div>
+          <label for="compose-target-select" class="block text-xs font-semibold text-slate-700 mb-1">
+            Gönderim Hedefi
+          </label>
+          <select
+            id="compose-target-select"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          ></select>
+        </div>
+
+        <div>
+          <span class="block text-xs font-semibold text-slate-700 mb-1.5">
+            Ruh Hali (Zarf Üstünde Görünür)
+          </span>
+          <div id="mood-picker" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div>
+          <label for="compose-text" class="block text-xs font-semibold text-slate-700 mb-1">
+            Mektup Metni
+          </label>
+          <textarea
+            id="compose-text"
+            rows="4"
+            maxlength="280"
+            placeholder="Gökyüzüne bırakılacak mektubunu buraya yaz..."
+            class="handwriting w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-2xl leading-snug text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+          ></textarea>
+        </div>
+
+        <div>
+          <label for="compose-handle" class="block text-xs font-semibold text-slate-700 mb-1">
+            Senin Rumuzun
+          </label>
+          <input
+            type="text"
+            id="compose-handle"
+            maxlength="28"
+            placeholder="@gece_kusu"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+
+        <div class="flex flex-wrap justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onclick="closeModal('compose-modal')"
+            class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition cursor-pointer"
+          >
+            Vazgeç
+          </button>
+          <button
+            type="button"
+            onclick="submitNewLetter()"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer"
+          >
+            Gökyüzüne Bırak ✨
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Mektuplaşmalarım ve 7 Günlük Kural Modalı -->
+  <div
+    id="threads-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+    onclick="handleBackdropClick(event, 'threads-modal')"
+  >
+    <div class="letter-sheet custom-scroll w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl p-5 sm:p-6 shadow-2xl border border-amber-300/60">
+      <div class="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-amber-900/15">
+        <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+          Mektuplaşmalarım • 7 Gün Kuralı
+        </span>
+        <button
+          type="button"
+          onclick="closeModal('threads-modal')"
+          class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-amber-900/10 transition cursor-pointer"
+          aria-label="Kapat"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600 leading-relaxed mb-4">
+        Karşılık verdiğin kişiler rumuzlarıyla burada tutulur. İletişimin açılması için <span class="font-semibold text-slate-800">7 gün</span> karşılıklı mektuplaşmanız gerekir.
+      </p>
+
+      <div id="threads-container" class="space-y-3"></div>
+
+      <div class="flex justify-end pt-4">
+        <button
+          type="button"
+          onclick="closeModal('threads-modal')"
+          class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition cursor-pointer"
+        >
+          Kapat
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 7. Gün Sonrası Doğrudan İletişim Penceresi -->
+  <div
+    id="direct-chat-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+    onclick="handleBackdropClick(event, 'direct-chat-modal')"
+  >
+    <div class="letter-sheet custom-scroll w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-2xl p-5 sm:p-6 shadow-2xl border border-emerald-400/70">
+      <div class="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-amber-900/15">
+        <span id="chat-status-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+          7/7 Gün Tamamlandı
+        </span>
+        <button
+          type="button"
+          onclick="closeModal('direct-chat-modal')"
+          class="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-amber-900/10 transition cursor-pointer"
+          aria-label="Kapat"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600 mb-3">
+        7 günlük mektuplaşma tamamlandı. Artık <span id="chat-target-handle" class="font-bold text-indigo-700"></span> ile doğrudan yazışabilirsin.
+      </p>
+
+      <div id="chat-messages-box" class="custom-scroll h-60 overflow-y-auto rounded-xl bg-white/90 border border-amber-200 p-3 mb-3 flex flex-col gap-2.5"></div>
+
+      <div class="rounded-xl bg-white/85 border border-amber-200 p-3 space-y-2.5">
+        <input
+          type="text"
+          id="chat-message-input"
+          maxlength="240"
+          placeholder="Doğrudan mesaj yaz..."
+          onkeydown="if(event.key==='Enter') sendDirectChatMessage()"
+          class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        />
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <button
+            type="button"
+            onclick="openThreadsModal()"
+            class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition cursor-pointer"
+          >
+            ← Listeye Dön
+          </button>
+          <button
+            type="button"
+            onclick="sendDirectChatMessage()"
+            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition cursor-pointer"
+          >
+            Mesaj Gönder
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Ruh hali renk paletleri ve etiketleri
+    const MOOD_PALETTE = [
+      { mood: 'İçten Bir Not', bg: '#fef3c7', accent: '#d97706' },
+      { mood: 'Soru / Merak', bg: '#e0e7ff', accent: '#4f46e5' },
+      { mood: 'Küçük Mutluluk', bg: '#dcfce7', accent: '#059669' },
+      { mood: 'Gece Düşüncesi', bg: '#fce7f3', accent: '#db2777' },
+      { mood: 'Yolculuk Notu', bg: '#ffedd5', accent: '#ea580c' }
+    ];
+
+    // Başlangıçta gökyüzünde süzülen rastgele mektuplar
+    const SEED_LETTERS = [
+      {
+        id: 'seed-1',
+        mood: 'Gece Düşüncesi',
+        bg: '#fce7f3',
+        accent: '#db2777',
+        handle: '@gece_yolcusu',
+        targetHandle: null,
+        timeLabel: '8 dk',
+        text: 'Bazen hiç tanımadığın birine içindekini anlatmak, en yakın arkadaşına anlatmaktan daha hafif geliyor.'
+      },
+      {
+        id: 'seed-2',
+        mood: 'Soru / Merak',
+        bg: '#e0e7ff',
+        accent: '#4f46e5',
+        handle: '@merakli_kedi',
+        targetHandle: null,
+        timeLabel: '19 dk',
+        text: 'Şu an hayatında tek bir şeyi değiştirme şansın olsaydı neyi seçerdin?'
+      },
+      {
+        id: 'seed-3',
+        mood: 'Küçük Mutluluk',
+        bg: '#dcfce7',
+        accent: '#059669',
+        handle: '@sahil_ruhu',
+        targetHandle: null,
+        timeLabel: '34 dk',
+        text: 'Az önce yürürken yıllar öncesinden bir melodi duydum; üç dakikalığına o güne geri döndüm.'
+      },
+      {
+        id: 'seed-4',
+        mood: 'İçten Bir Not',
+        bg: '#fef3c7',
+        accent: '#d97706',
+        handle: '@sessiz_pencere',
+        targetHandle: null,
+        timeLabel: '47 dk',
+        text: 'Bugün her şey planlandığı gibi gitmedi ama pencereden bakıp çayımı içiyorum. Acele etmemek gerekiyormuş.'
+      },
+      {
+        id: 'seed-5',
+        mood: 'Yolculuk Notu',
+        bg: '#ffedd5',
+        accent: '#ea580c',
+        handle: '@son_vapur',
+        targetHandle: null,
+        timeLabel: '1 sa',
+        text: 'Vapurun arka güvertesinde rüzgarı dinliyorum. Bu mektup kime düşerse ona da sakin bir akşam dilerim.'
+      }
+    ];
+
+    // Uygulama durumu
+    let openQuota = 1;
+    let floatingItems = [];
+    let selectedLetter = null;
+    let activeChatIndex = null;
+    let chosenMood = { ...MOOD_PALETTE[0] };
+    let correspondents = []; // { handle, days, messages: [{ from, text, side }] }
+
+    const skyStage = document.getElementById('sky-stage');
+    const starsLayer = document.getElementById('stars-layer');
+    let toastTimer = null;
+
+    // Yıldızları oluştur
+    function createStars() {
+      const fragment = document.createDocumentFragment();
+      for (let i = 0; i < 55; i++) {
+        const star = document.createElement('div');
+        star.className = 'star-dot';
+        const size = (Math.random() * 2.4 + 1).toFixed(1);
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        star.style.left = `${(Math.random() * 100).toFixed(2)}%`;
+        star.style.top = `${(Math.random() * 100).toFixed(2)}%`;
+        star.style.setProperty('--twinkle-dur', `${(Math.random() * 3.5 + 2.5).toFixed(1)}s`);
+        star.style.setProperty('--twinkle-delay', `${(Math.random() * 4).toFixed(1)}s`);
+        fragment.appendChild(star);
+      }
+      starsLayer.appendChild(fragment);
+    }
+
+    // Ruh hali seçici butonlarını oluştur
+    function createMoodPicker() {
+      const picker = document.getElementById('mood-picker');
+      picker.innerHTML = '';
+
+      MOOD_PALETTE.forEach((item, index) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = item.mood;
+        btn.style.backgroundColor = item.bg;
+        btn.style.color = item.accent;
+        btn.style.borderColor = item.accent;
+        btn.className =
+          'px-3 py-1.5 rounded-full text-xs font-bold border-2 transition cursor-pointer ' +
+          (index === 0 ? 'ring-2 ring-slate-900 scale-[1.03]' : 'opacity-85 hover:opacity-100');
+
+        btn.addEventListener('click', () => {
+          chosenMood = { ...item };
+          picker.querySelectorAll('button').forEach((b) => {
+            b.classList.remove('ring-2', 'ring-slate-900', 'scale-[1.03]');
+            b.classList.add('opacity-85');
+          });
+          btn.classList.remove('opacity-85');
+          btn.classList.add('ring-2', 'ring-slate-900', 'scale-[1.03]');
+        });
+
+        picker.appendChild(btn);
+      });
+    }
+
+    // Bildirim göster
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      banner.textContent = message;
+      banner.classList.remove('opacity-0', '-translate-y-4');
+      banner.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.remove('opacity-100', 'translate-y-0');
+        banner.classList.add('opacity-0', '-translate-y-4');
+      }, 3400);
+    }
+
+    // Rumuz formatını normalize et (@ ile başlasın)
+    function normalizeHandle(raw) {
+      const cleaned = (raw || '').trim().replace(/\s+/g, '_');
+      if (!cleaned) return '@gece_kusu';
+      return cleaned.startsWith('@') ? cleaned : `@${cleaned}`;
+    }
+
+    // Açma hakkı ve zarf kilit durumunu güncelle
+    function syncQuotaUI() {
+      const pill = document.getElementById('quota-pill');
+      const dot = document.getElementById('quota-dot');
+      const label = document.getElementById('quota-label');
+
+      if (openQuota > 0) {
+        pill.className =
+          'px-3.5 py-2 rounded-full bg-emerald-500/15 border border-emerald-400/35 backdrop-blur-md text-xs sm:text-[13px] font-semibold text-emerald-200 flex items-center gap-2 transition';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+        label.textContent = `Açma Hakkı: ${openQuota}`;
+      } else {
+        pill.className =
+          'px-3.5 py-2 rounded-full bg-rose-500/15 border border-rose-400/35 backdrop-blur-md text-xs sm:text-[13px] font-semibold text-rose-200 flex items-center gap-2 transition';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        label.textContent = 'Açma Hakkı: 0';
+      }
+
+      floatingItems.forEach((item) => {
+        item.el.classList.toggle('is-locked', openQuota <= 0);
+      });
+    }
+
+    // Kayıtlı rumuz sayacını güncelle
+    function syncCorrespondentBadge() {
+      document.getElementById('correspondent-badge').textContent = String(correspondents.length);
+    }
+
+    // Gökyüzüne animasyonlu zarf ekle
+    function addFloatingEnvelope(letter) {
+      const el = document.createElement('div');
+      el.className = 'floating-envelope' + (openQuota <= 0 ? ' is-locked' : '');
+
+      const targetText = letter.targetHandle ? `→ ${letter.targetHandle}` : 'Rastgele';
+
+      el.innerHTML = `
+        <div class="env-card" style="--env-bg: ${letter.bg}; --env-accent: ${letter.accent};">
+          <svg class="env-flap-svg" viewBox="0 0 152 46" preserveAspectRatio="none">
+            <polygon points="0,0 152,0 76,35" fill="rgba(15, 23, 42, 0.08)" />
+            <polygon points="0,0 152,0 76,32" fill="${letter.bg}" />
+          </svg>
+          <div class="flex items-center justify-between gap-1 relative z-20">
+            <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold text-white" style="background: ${letter.accent};">
+              ${letter.timeLabel}
+            </span>
+            <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-slate-900/80 text-white truncate max-w-[84px]">
+              ${targetText}
+            </span>
+          </div>
+          <div class="env-seal">✦</div>
+          <div class="env-mood-badge">${letter.mood}</div>
+        </div>
+      `;
+
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const startX = Math.random() * Math.max(20, width - 176) + 12;
+      const startY = Math.random() * Math.max(40, height - 230) + 84;
+
+      const item = {
+        el,
+        letter,
+        x: startX,
+        y: startY,
+        vx: (Math.random() - 0.5) * 0.72,
+        vy: (Math.random() - 0.5) * 0.62,
+        rot: (Math.random() - 0.5) * 10,
+        vRot: (Math.random() - 0.5) * 0.06,
+        phase: Math.random() * Math.PI * 2
+      };
+
+      el.addEventListener('click', () => handleEnvelopeSelect(item));
+      skyStage.appendChild(el);
+      floatingItems.push(item);
+    }
+
+    // Zarfa tıklandığında açma hakkını kontrol et ve okuma modalını aç
+    function handleEnvelopeSelect(item) {
+      if (openQuota <= 0) {
+        showToast('Açma hakkın bitti! Yeni hak için sağ alttan mektup bırakabilirsin.');
+        return;
+      }
+
+      openQuota = Math.max(0, openQuota - 1);
+      syncQuotaUI();
+
+      item.el.remove();
+      floatingItems = floatingItems.filter((entry) => entry !== item);
+      selectedLetter = item.letter;
+
+      const badge = document.getElementById('read-mood-badge');
+      badge.textContent = item.letter.mood;
+      badge.style.backgroundColor = item.letter.bg;
+      badge.style.color = item.letter.accent;
+      badge.style.borderColor = item.letter.accent;
+
+      document.getElementById('read-letter-text').textContent = `“${item.letter.text}”`;
+
+      const senderSummary = item.letter.targetHandle
+        ? `Özel mektup: ${item.letter.handle} → ${item.letter.targetHandle}`
+        : `Gönderen: ${item.letter.handle}`;
+      document.getElementById('read-letter-meta').textContent = `${senderSummary} • ${item.letter.timeLabel}`;
+
+      document.getElementById('reply-input').value = '';
+      openModal('read-modal');
+    }
+
+    // Karşılık verildiğinde rumuzu kaydet ve yanıtı doğrudan o kişiye yönlendir
+    function submitReply() {
+      const replyText = document.getElementById('reply-input').value.trim();
+      if (!replyText) {
+        showToast('Önce kısa bir karşılık mesajı yazmalısın.');
+        return;
+      }
+      if (!selectedLetter) return;
+
+      const partnerHandle =
+        selectedLetter.handle === 'Sen' && selectedLetter.targetHandle
+          ? selectedLetter.targetHandle
+          : selectedLetter.handle;
+
+      let record = correspondents.find((c) => c.handle === partnerHandle);
+      if (!record) {
+        record = {
+          handle: partnerHandle,
+          days: 1,
+          messages: [
+            { from: partnerHandle, text: selectedLetter.text, side: 'other' },
+            { from: 'Sen', text: replyText, side: 'me' }
+          ]
+        };
+        correspondents.push(record);
+      } else {
+        record.days = Math.min(7, record.days + 1);
+        record.messages.push({ from: 'Sen', text: replyText, side: 'me' });
+      }
+
+      // Yanıt zarfını sadece ilgili rumuza yönlendirilmiş olarak gökyüzüne bırak
+      addFloatingEnvelope({
+        id: `reply-${Date.now()}`,
+        mood: 'Özel Karşılık',
+        bg: '#eef2ff',
+        accent: '#4338ca',
+        handle: 'Sen',
+        targetHandle: partnerHandle,
+        timeLabel: 'Şimdi',
+        text: replyText
+      });
+
+      syncCorrespondentBadge();
+      closeModal('read-modal');
+      showToast(`${partnerHandle} rumuzu bağlandı! Yanıtın doğrudan ${partnerHandle} kişisine yönlendirildi.`);
+    }
+
+    // Yeni mektup yazma modalını aç ve hedef listesini doldur
+    function openComposeModal() {
+      const select = document.getElementById('compose-target-select');
+      select.innerHTML = `<option value="RANDOM">🌌 Herkese Rastgele Gönder (Genel Havuz)</option>`;
+
+      correspondents.forEach((c) => {
+        const option = document.createElement('option');
+        option.value = c.handle;
+        option.textContent = `✉️ Sadece ${c.handle} (${c.days}/7 gün mektuplaşma)`;
+        select.appendChild(option);
+      });
+
+      document.getElementById('compose-text').value = '';
+      openModal('compose-modal');
+    }
+
+    // Yeni mektubu gönder ve açma hakkını yenile
+    function submitNewLetter() {
+      const text = document.getElementById('compose-text').value.trim();
+      const senderHandle = normalizeHandle(document.getElementById('compose-handle').value);
+      const targetValue = document.getElementById('compose-target-select').value;
+      const targetHandle = targetValue === 'RANDOM' ? null : targetValue;
+
+      if (text.length < 6) {
+        showToast('En az 6 karakterlik bir mektup yazmalısın.');
+        return;
+      }
+
+      if (targetHandle) {
+        const record = correspondents.find((c) => c.handle === targetHandle);
+        if (record) {
+          record.days = Math.min(7, record.days + 1);
+          record.messages.push({ from: senderHandle, text, side: 'me' });
+        }
+      }
+
+      addFloatingEnvelope({
+        id: `letter-${Date.now()}`,
+        mood: chosenMood.mood,
+        bg: chosenMood.bg,
+        accent: chosenMood.accent,
+        handle: senderHandle,
+        targetHandle,
+        timeLabel: 'Az önce',
+        text
+      });
+
+      openQuota = 1;
+      syncQuotaUI();
+      syncCorrespondentBadge();
+      closeModal('compose-modal');
+
+      showToast(
+        targetHandle
+          ? `Mektubun ${targetHandle} kişisine gönderildi! +1 açma hakkı kazandın.`
+          : `Rastgele mektubun gökyüzüne bırakıldı! +1 açma hakkı kazandın.`
+      );
+    }
+
+    // Mektuplaşmalarım (7 Gün Kuralı) modalını aç ve listeyi render et
+    function openThreadsModal() {
+      closeModal('direct-chat-modal');
+      const container = document.getElementById('threads-container');
+
+      if (correspondents.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-xl bg-white/85 border border-amber-200 p-4 text-xs text-slate-600 leading-relaxed">
+            Henüz karşılık verdiğin bir rumuz yok. Bir zarfı açıp yanıt verdiğinde o kişi burada rumuzuyla listelenir.
+          </div>
+        `;
+      } else {
+        container.innerHTML = correspondents
+          .map((person, index) => {
+            const pct = Math.min(100, Math.round((person.days / 7) * 100));
+            const isUnlocked = person.days >= 7;
+            const lastMsg = person.messages[person.messages.length - 1];
+
+            return `
+              <div class="rounded-xl bg-white/90 border border-amber-200 p-3.5 shadow-sm">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">
+                    ${person.handle}
+                  </span>
+                  <span class="text-xs font-bold ${isUnlocked ? 'text-emerald-700' : 'text-amber-700'}">
+                    ${isUnlocked ? '🔓 İletişim Açık (7/7 Gün)' : `🔒 ${person.days} / 7 Gün`}
+                  </span>
+                </div>
+
+                <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden my-2">
+                  <div
+                    class="h-full rounded-full transition-all duration-300 ${isUnlocked ? 'bg-emerald-500' : 'bg-indigo-500'}"
+                    style="width: ${pct}%;"
+                  ></div>
+                </div>
+
+                <p class="text-xs text-slate-700 mb-2.5">
+                  <span class="font-semibold text-slate-900">Son not (${lastMsg.from}):</span> “${lastMsg.text}”
+                </p>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <span class="text-[11px] text-slate-500">
+                    ${isUnlocked ? 'Doğrudan iletişim aktif.' : `${7 - person.days} gün daha mektuplaşma gerekli.`}
+                  </span>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    ${
+                      !isUnlocked
+                        ? `
+                          <button
+                            type="button"
+                            onclick="advanceCorrespondentDays(${index}, 1)"
+                            class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-semibold transition cursor-pointer"
+                          >
+                            +1 Gün Test
+                          </button>
+                          <button
+                            type="button"
+                            onclick="advanceCorrespondentDays(${index}, 7)"
+                            class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition cursor-pointer"
+                          >
+                            +7 Gün (Tamamla)
+                          </button>
+                        `
+                        : `
+                          <button
+                            type="button"
+                            onclick="openDirectChat(${index})"
+                            class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition cursor-pointer"
+                          >
+                            💬 Doğrudan İletişim Aç
+                          </button>
+                        `
+                    }
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      openModal('threads-modal');
+    }
+
+    // Test için gün sayısını artır ve 7. günde otomatik karşılama notu ekle
+    function advanceCorrespondentDays(index, deltaDays) {
+      const person = correspondents[index];
+      if (!person) return;
+
+      const wasUnlocked = person.days >= 7;
+      person.days = Math.min(7, person.days + deltaDays);
+
+      if (!wasUnlocked && person.days >= 7) {
+        person.messages.push({
+          from: person.handle,
+          text: '7 günlük mektuplaşmamız tamamlandı! Artık doğrudan konuşabiliriz.',
+          side: 'other'
+        });
+        showToast(`${person.handle} ile 7 gün tamamlandı! Doğrudan iletişim açıldı.`);
+      }
+
+      openThreadsModal();
+    }
+
+    // 7. gün sonrasında açılan doğrudan iletişim penceresi
+    function openDirectChat(index) {
+      const person = correspondents[index];
+      if (!person || person.days < 7) return;
+
+      activeChatIndex = index;
+      closeModal('threads-modal');
+
+      document.getElementById('chat-status-pill').textContent = `${person.handle} • 7/7 Gün Açık`;
+      document.getElementById('chat-target-handle').textContent = person.handle;
+      document.getElementById('chat-message-input').value = '';
+
+      renderChatLog();
+      openModal('direct-chat-modal');
+    }
+
+    // Doğrudan mesaj geçmişini çiz
+    function renderChatLog() {
+      const box = document.getElementById('chat-messages-box');
+      const person = correspondents[activeChatIndex];
+      if (!person) return;
+
+      box.innerHTML = person.messages
+        .map((msg) => {
+          const isMe = msg.side === 'me' || msg.from === 'Sen';
+          return `
+            <div class="max-w-[84%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed select-text ${
+              isMe
+                ? 'self-end bg-indigo-600 text-white rounded-br-sm'
+                : 'self-start bg-slate-100 text-slate-800 border border-slate-200 rounded-bl-sm'
+            }">
+              <div class="text-[10px] font-bold opacity-75 mb-0.5">${msg.from}</div>
+              <div>${msg.text}</div>
+            </div>
+          `;
+        })
+        .join('');
+
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // Doğrudan mesaj gönder ve kısa süre sonra karşı tarafın otomatik yanıtını simüle et
+    function sendDirectChatMessage() {
+      const input = document.getElementById('chat-message-input');
+      const text = input.value.trim();
+      const person = correspondents[activeChatIndex];
+      if (!text || !person || person.days < 7) return;
+
+      person.messages.push({ from: 'Sen', text, side: 'me' });
+      input.value = '';
+      renderChatLog();
+
+      const targetIndex = activeChatIndex;
+      setTimeout(() => {
+        const currentPerson = correspondents[targetIndex];
+        if (!currentPerson) return;
+
+        const autoReplies = [
+          'Bunu duymak çok güzel, 7 gün boyunca mektuplaşmak gerçekten farklı bir bağ kurdu.',
+          'Tam da aynı şeyi düşünüyordum! Bugün nasıl geçiyor?',
+          'Mektuplardaki o sakinlik buradaki sohbete de yansıyor sanki.'
+        ];
+        const replyText = autoReplies[currentPerson.messages.length % autoReplies.length];
+
+        currentPerson.messages.push({
+          from: currentPerson.handle,
+          text: replyText,
+          side: 'other'
+        });
+
+        if (document.getElementById('direct-chat-modal').classList.contains('flex') && activeChatIndex === targetIndex) {
+          renderChatLog();
+        }
+      }, 750);
+    }
+
+    // Modal açma / kapama yardımcıları
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('flex');
+      el.classList.add('hidden');
+    }
+
+    function handleBackdropClick(event, id) {
+      if (event.target.id === id) {
+        closeModal(id);
+      }
+    }
+
+    // Zarfları sürekli süzülme ve kenarlardan sekme döngüsünde hareket ettir
+    function stepFloatingEnvelopes() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const envW = 152;
+      const envH = 98;
+
+      floatingItems.forEach((item) => {
+        item.phase += 0.018;
+        item.x += item.vx;
+        item.y += item.vy + Math.sin(item.phase) * 0.28;
+        item.rot += item.vRot;
+
+        const minX = 12;
+        const maxX = Math.max(minX + 10, w - envW - 12);
+        const minY = 78;
+        const maxY = Math.max(minY + 10, h - envH - 115);
+
+        if (item.x < minX) {
+          item.x = minX;
+          item.vx = Math.abs(item.vx);
+        } else if (item.x > maxX) {
+          item.x = maxX;
+          item.vx = -Math.abs(item.vx);
+        }
+
+        if (item.y < minY) {
+          item.y = minY;
+          item.vy = Math.abs(item.vy);
+        } else if (item.y > maxY) {
+          item.y = maxY;
+          item.vy = -Math.abs(item.vy);
+        }
+
+        if (item.rot > 11 || item.rot < -11) {
+          item.vRot *= -1;
+        }
+
+        item.el.style.transform = `translate3d(${item.x.toFixed(1)}px, ${item.y.toFixed(1)}px, 0) rotate(${item.rot.toFixed(2)}deg)`;
+      });
+
+      requestAnimationFrame(stepFloatingEnvelopes);
+    }
+
+    // Uygulamayı başlat
+    window.addEventListener('DOMContentLoaded', () => {
+      createStars();
+      createMoodPicker();
+      SEED_LETTERS.forEach(addFloatingEnvelope);
+      syncQuotaUI();
+      syncCorrespondentBadge();
+      requestAnimationFrame(stepFloatingEnvelopes);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-serif: 'Fraunces', Georgia, serif;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+    background-color: #090d1e;
+    color: #f8fafc;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-letter {
+  font-family: var(--font-serif);
+}
+
+.sky-backdrop {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(99, 102, 241, 0.22) 0%, transparent 44%),
+    radial-gradient(circle at 84% 72%, rgba(168, 85, 247, 0.14) 0%, transparent 48%),
+    radial-gradient(circle at 52% 8%, rgba(56, 189, 248, 0.08) 0%, transparent 38%),
+    linear-gradient(155deg, #070b19 0%, #121232 52%, #1f1b4d 100%);
+}
+
+.letter-paper {
+  background-color: #fffcf2;
+  background-image: repeating-linear-gradient(
+    transparent,
+    transparent 31px,
+    rgba(217, 119, 6, 0.13) 32px
+  );
+  color: #1e293b;
+}
+
+@keyframes starTwinkle {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.2);
+  }
+}
+
+.star-dot {
+  animation: starTwinkle var(--twinkle-dur, 4s) ease-in-out infinite;
+  animation-delay: var(--twinkle-delay, 0s);
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star-dot,
+  .animate-sheet-up {
+    animation: none !important;
+  }
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

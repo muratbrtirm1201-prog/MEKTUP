@@ -1,0 +1,445 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, quota state, safety blocklist, and legal consent records.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 25,
+          "pattern": "^@[a-z0-9_]{3,24}$"
+        },
+        "motto": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "preferredMood": {
+          "type": "string",
+          "enum": ["sincere", "curious", "joy", "night", "journey"]
+        },
+        "quota": {
+          "type": "integer"
+        },
+        "lastQuotaDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "blockedHandles": {
+          "type": "array",
+          "description": "Bounded list of blocked handles (max 50)."
+        },
+        "starterSeeded": {
+          "type": "boolean"
+        },
+        "legalConsentVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "legalConsentAccepted": {
+          "type": "boolean"
+        },
+        "ageConfirmed": {
+          "type": "boolean"
+        },
+        "legalConsentAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "handle",
+        "motto",
+        "preferredMood",
+        "quota",
+        "lastQuotaDate",
+        "blockedHandles",
+        "starterSeeded",
+        "legalConsentVersion",
+        "legalConsentAccepted",
+        "ageConfirmed",
+        "legalConsentAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HandleClaim": {
+      "title": "HandleClaim",
+      "description": "Unique handle reservation mapping a lowercase handle slug to an authenticated user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 25,
+          "pattern": "^@[a-z0-9_]{3,24}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "handle", "createdAt"]
+    },
+    "SkyLetter": {
+      "title": "SkyLetter",
+      "description": "Public letter floating in the shared sky pool.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorHandle": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 25,
+          "pattern": "^@[a-z0-9_]{3,24}$"
+        },
+        "targetUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "targetHandle": {
+          "type": "string",
+          "maxLength": 25
+        },
+        "moodId": {
+          "type": "string",
+          "enum": ["sincere", "curious", "joy", "night", "journey"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 280
+        },
+        "status": {
+          "type": "string",
+          "enum": ["floating", "opened"]
+        },
+        "openedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "isStarter": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorUid",
+        "authorHandle",
+        "moodId",
+        "text",
+        "status",
+        "isStarter",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InboxLetter": {
+      "title": "InboxLetter",
+      "description": "Personal reply envelope addressed directly to a specific recipient user.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "authorHandle": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 25
+        },
+        "targetUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "targetHandle": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 25
+        },
+        "moodId": {
+          "type": "string",
+          "enum": ["sincere", "curious", "joy", "night", "journey"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["authorUid", "authorHandle", "targetUid", "targetHandle", "moodId", "text", "createdAt"]
+    },
+    "Thread": {
+      "title": "Thread",
+      "description": "7-day correspondence thread between two participants.",
+      "type": "object",
+      "properties": {
+        "participantUids": {
+          "type": "array",
+          "description": "Exactly 2 participant UIDs."
+        },
+        "uidA": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "uidB": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "handleA": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 25
+        },
+        "handleB": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 25
+        },
+        "daysCompleted": {
+          "type": "integer"
+        },
+        "lastTurnUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "lastDayDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "lastMessageFrom": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 25
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastActivityAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "participantUids",
+        "uidA",
+        "uidB",
+        "handleA",
+        "handleB",
+        "daysCompleted",
+        "lastTurnUid",
+        "lastDayDate",
+        "lastMessagePreview",
+        "lastMessageFrom",
+        "createdAt",
+        "lastActivityAt"
+      ]
+    },
+    "ThreadMessage": {
+      "title": "ThreadMessage",
+      "description": "Single letter or direct chat message within a 7-day correspondence thread.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "fromHandle": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 25
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "dayNumber": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["letter", "chat"]
+        },
+        "moodId": {
+          "type": "string",
+          "enum": ["sincere", "curious", "joy", "night", "journey"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["authorUid", "fromHandle", "text", "dayNumber", "kind", "moodId", "createdAt"]
+    },
+    "ArchivedLetter": {
+      "title": "ArchivedLetter",
+      "description": "User's private archive of sent, opened, and favorited letters.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["sent", "received"]
+        },
+        "moodId": {
+          "type": "string",
+          "enum": ["sincere", "curious", "joy", "night", "journey"]
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 25
+        },
+        "targetHandle": {
+          "type": "string",
+          "maxLength": 25
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "savedFavorite": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "direction", "moodId", "handle", "text", "savedFavorite", "createdAt"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "Abuse/safety report filed by a user for moderation review.",
+      "type": "object",
+      "properties": {
+        "reporterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetHandle": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 25
+        },
+        "targetLetterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["spam", "harassment", "inappropriate", "personal_info"]
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["reporterUid", "targetHandle", "targetLetterId", "reason", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile and legal consent state."
+    },
+    "/users/{userId}/archive/{archiveId}": {
+      "schema": { "$ref": "#/entities/ArchivedLetter" },
+      "description": "User's private letter archive and favorites."
+    },
+    "/users/{userId}/inbox/{letterId}": {
+      "schema": { "$ref": "#/entities/InboxLetter" },
+      "description": "Personal reply envelopes delivered directly to the user."
+    },
+    "/handles/{handleKey}": {
+      "schema": { "$ref": "#/entities/HandleClaim" },
+      "description": "Unique handle registry mapping slug to owner UID."
+    },
+    "/skyLetters/{letterId}": {
+      "schema": { "$ref": "#/entities/SkyLetter" },
+      "description": "Shared public sky envelope pool."
+    },
+    "/threads/{threadId}": {
+      "schema": { "$ref": "#/entities/Thread" },
+      "description": "7-day correspondence thread metadata."
+    },
+    "/threads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ThreadMessage" },
+      "description": "Letters and Day 7+ direct chat messages for a thread."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Write-only safety and abuse reports."
+    }
+  }
+}
